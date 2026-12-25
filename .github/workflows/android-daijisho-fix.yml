@@ -4,6 +4,9 @@ on:
   push:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -59,3 +62,15 @@ jobs:
           name: dolphin-daijisho-fix-apk
           path: out/dolphin-daijisho-fix-arm64.apk
           if-no-files-found: error
+
+      # Artifacts expire after 90 days; a Release keeps the APK permanently.
+      - name: Publish APK as a Release
+        if: github.ref_name == 'daijisho-launch-fix'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="daijisho-fix-${GITHUB_SHA::7}"
+          gh release create "$TAG" out/dolphin-daijisho-fix-arm64.apk \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest \
+            --title "Dolphin Daijisho fix (${GITHUB_SHA::7})" \
+            --notes "Debug build (org.dolphinemu.dolphinemu.debug) with the Daijisho launch fix. arm64."
